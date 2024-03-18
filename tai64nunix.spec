@@ -6,11 +6,12 @@
 #
 # $Id: tai64nunix.spec,v 1.1 2016/02/04 18:09:33 vip-ire Exp $
 #
+%global debug_package %{nil}
 Summary: Converts tai64n timestamps to Unix epoch timestamps
 %define name tai64nunix
 Name: %{name}
 %define version 0.70
-%define release 5
+%define release 6
 Version: %{version}
 Release: %{release}%{?dist}
 License: Peter Samuel - based on code by Daniel J. Bernstein
@@ -18,6 +19,7 @@ Group: Networking/Daemons
 Source: %{name}-%{version}.tar.gz
 URL: http://cr.yp.to/daemontools.html
 Patch0: %{name}-%{version}.patch.2001020600
+Patch1:	%{name}-%{version}-el8-warning-crosscomp.patch
 BuildRoot: /var/tmp/%{name}-%{version}-%{release}-buildroot
 Provides: tai64nunix
 AutoReqProv: no
@@ -28,6 +30,9 @@ qmailanalog expects timestamps in Unix epoch format. tai64nunix
 converts tai64n timestamps to Unix epoch timestamps.
 
 %changelog
+* Mon Mar 18 2024 Jean-Philippe Pialasse <jpp@koozali.org> 0.70-6.sme
+- patch to make it build for el8/SME11
+
 * Fri Jul 14 2023 BogusDateBot
 - Eliminated rpmbuild "bogus date" warnings due to inconsistent weekday,
   by assuming the date is correct and changing the weekday.
@@ -59,14 +64,15 @@ converts tai64n timestamps to Unix epoch timestamps.
 # their final installed locations.
 
 %patch0 -p1
-
+%patch1 -p1
 # Create the relative installation directory.
 
 mkdir -p ./root/usr
 
 %build
-echo 'gcc -O2 --include /usr/include/errno.h' > conf-cc
-make
+# could be CFLAGS="$RPM_OPT_FLAGS -O2 --include /usr/include/errno.h" 
+# or was -O2 -Wimplicit -Wunused -Wcomment -Wchar-subscripts -Wuninitialized -Wshadow -Wcast-qual -Wcast-align -Wwrite-strings -O2 --include /usr/include/errno.h
+make CC="gcc"  CFLAGS="$RPM_OPT_FLAGS --include /usr/include/errno.h"  LDFLAGS="-s"
 
 %install
 make setup
